@@ -34,7 +34,6 @@ router.get('/:id', async (req, res) => {
     [req.params.id]
   );
   if (!curso.rows.length) return res.status(404).json({ error: 'Curso não encontrado.' });
-  if (!curso.rows[0].publicado) return res.status(404).json({ error: 'Curso não publicado.' });
 
   const modulos = await pool.query(
     `SELECT m.*, COALESCE(json_agg(

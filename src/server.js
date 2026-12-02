@@ -37,6 +37,10 @@ app.use((err, req, res, next) => {
 
 const port = Number(process.env.PORT || 3000);
 if (require.main === module) {
+  if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET não configurado. Copie .env.example para .env e defina uma chave.');
+    process.exit(1);
+  }
   app.listen(port, () => console.log(`Plataforma EaD rodando em http://localhost:${port}`));
 }
 

@@ -42,6 +42,9 @@ router.post('/login', async (req, res) => {
   if (!email || !senha) {
     return res.status(400).json({ error: 'Email e senha são obrigatórios.' });
   }
+  if (!process.env.JWT_SECRET) {
+    return res.status(500).json({ error: 'Configuração JWT_SECRET ausente.' });
+  }
 
   const result = await pool.query(
     'SELECT id, nome, email, senha_hash, papel FROM usuarios WHERE email = $1',
@@ -54,7 +57,7 @@ router.post('/login', async (req, res) => {
 
   const token = jwt.sign(
     { sub: usuario.id, papel: usuario.papel },
-    process.env.JWT_SECRET || 'chave-local-temporaria',
+    process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
   );
   const { senha_hash, ...dadosUsuario } = usuario;

@@ -82,6 +82,8 @@ Progresso de aula relaciona usuário e aula. Progresso de atividade registra usu
 6. Executar `npm start`.
 7. Acessar `http://localhost:3000`.
 
+O primeiro administrador pode ser criado com `npm run create-admin`.
+
 ## 12. Testes realizados
 
 Os testes existentes usam o módulo `node:test` do Node.js.
@@ -92,6 +94,9 @@ No ambiente atual foram executados:
 - Teste de entrega da página inicial.
 - Teste de validação de cadastro incompleto.
 - Inicialização do servidor HTTP.
+- Teste opcional de conexão PostgreSQL, executado automaticamente apenas quando `DATABASE_URL` está configurada.
+
+O teste PostgreSQL foi ignorado quando o banco configurado no ambiente não estava acessível.
 
 ## 13. Resultados dos testes
 
@@ -106,6 +111,7 @@ Uma conexão PostgreSQL real não pôde ser concluída nesta etapa porque não f
 - Certificados são identificadores registrados no banco, sem geração de arquivo PDF.
 - A área administrativa da interface cobre parcialmente as operações disponíveis na API.
 - Os testes atuais não substituem testes de integração com PostgreSQL.
+- Os PDFs originais de arquitetura e MER não foram encontrados na pasta `docs` durante a nova análise.
 
 ## 15. Melhorias futuras
 

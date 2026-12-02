@@ -109,6 +109,16 @@ Para desenvolvimento com reinicialização automática:
 npm run dev
 ```
 
+### Criar o primeiro administrador
+
+Com o banco configurado e o arquivo `.env` preenchido:
+
+```powershell
+npm run create-admin
+```
+
+O cadastro público continuará criando somente usuários ALUNO. O script bloqueia a criação de um segundo administrador.
+
 ## Testes
 
 ```powershell

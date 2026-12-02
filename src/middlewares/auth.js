@@ -8,9 +8,12 @@ async function authenticate(req, res, next) {
   }
 
   try {
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({ error: 'Configuração JWT_SECRET ausente.' });
+    }
     const payload = jwt.verify(
       authorization.slice(7),
-      process.env.JWT_SECRET || 'chave-local-temporaria'
+      process.env.JWT_SECRET
     );
     const result = await pool.query(
       'SELECT id, nome, email, papel FROM usuarios WHERE id = $1',

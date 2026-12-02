@@ -1,3 +1,5 @@
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'chave-de-teste-local';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../src/server');

@@ -48,6 +48,9 @@ router.patch('/:id/status', authenticate, authorize('ALUNO', 'ADMIN'), async (re
   if (req.user.papel !== 'ADMIN' && atual.rows[0].usuario_id !== req.user.id) {
     return res.status(403).json({ error: 'Permissão insuficiente.' });
   }
+  if (req.user.papel === 'ALUNO' && req.body.status !== 'CANCELADA') {
+    return res.status(403).json({ error: 'Alunos somente podem cancelar suas matrículas.' });
+  }
   const resultado = await pool.query(
     'UPDATE matriculas SET status = $1 WHERE id = $2 RETURNING *',
     [req.body.status, req.params.id]
