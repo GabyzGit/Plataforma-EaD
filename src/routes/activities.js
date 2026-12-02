@@ -5,18 +5,31 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const router = express.Router();
 
 router.post('/aulas/:aulaId', authenticate, authorize('PROFESSOR', 'ADMIN'), async (req, res) => {
+  const aula = await pool.query(
+    `SELECT a.id, c.professor_id
+     FROM aulas a
+     JOIN modulos m ON m.id = a.modulo_id
+     JOIN cursos c ON c.id = m.curso_id
+     WHERE a.id = $1`,
+    [req.params.aulaId]
+  );
+  if (!aula.rows.length) return res.status(404).json({ error: 'Aula não encontrada.' });
+  if (req.user.papel !== 'ADMIN' && aula.rows[0].professor_id !== req.user.id) {
+    return res.status(403).json({ error: 'Você não pode criar atividades nesta aula.' });
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const { titulo, nota_minima = 7, questoes = [] } = req.body;
+    const { titulo, descricao = '', nota_minima = 7, questoes = [] } = req.body;
     if (!titulo?.trim()) throw Object.assign(new Error('Título é obrigatório.'), { status: 400 });
     if (!Array.isArray(questoes) || !questoes.length) {
       throw Object.assign(new Error('Informe ao menos uma questão.'), { status: 400 });
     }
 
     const atividade = await client.query(
-      'INSERT INTO atividades (aula_id, titulo, nota_minima) VALUES ($1, $2, $3) RETURNING *',
-      [req.params.aulaId, titulo.trim(), Number(nota_minima)]
+      'INSERT INTO atividades (aula_id, titulo, descricao, nota_minima) VALUES ($1, $2, $3, $4) RETURNING *',
+      [req.params.aulaId, titulo.trim(), descricao, Number(nota_minima)]
     );
 
     for (let i = 0; i < questoes.length; i += 1) {
@@ -49,6 +62,44 @@ router.post('/aulas/:aulaId', authenticate, authorize('PROFESSOR', 'ADMIN'), asy
   }
 });
 
+router.get('/:atividadeId', authenticate, authorize('ALUNO', 'PROFESSOR', 'ADMIN'), async (req, res) => {
+  const atividade = await pool.query(
+    `SELECT atv.id, atv.titulo, atv.descricao, atv.nota_minima,
+            atv.aula_id
+     FROM atividades atv WHERE atv.id = $1`,
+    [req.params.atividadeId]
+  );
+  if (!atividade.rows.length) return res.status(404).json({ error: 'Atividade não encontrada.' });
+
+  if (req.user.papel === 'ALUNO') {
+    const matricula = await pool.query(
+      `SELECT m.id
+       FROM matriculas m
+       JOIN modulos mo ON mo.curso_id = m.curso_id
+       JOIN aulas a ON a.modulo_id = mo.id
+       JOIN atividades atv ON atv.aula_id = a.id
+       WHERE atv.id = $1 AND m.usuario_id = $2`,
+      [req.params.atividadeId, req.user.id]
+    );
+    if (!matricula.rows.length) {
+      return res.status(403).json({ error: 'Aluno não matriculado no curso desta atividade.' });
+    }
+  }
+
+  const questoes = await pool.query(
+    `SELECT q.id, q.enunciado, q.ordem,
+            COALESCE(json_agg(json_build_object('id', al.id, 'texto', al.texto)
+              ORDER BY al.id) FILTER (WHERE al.id IS NOT NULL), '[]') AS alternativas
+     FROM questoes q
+     LEFT JOIN alternativas al ON al.questao_id = q.id
+     WHERE q.atividade_id = $1
+     GROUP BY q.id
+     ORDER BY q.ordem`,
+    [req.params.atividadeId]
+  );
+  res.json({ atividade: { ...atividade.rows[0], questoes: questoes.rows } });
+});
+
 router.post('/:atividadeId/responder', authenticate, authorize('ALUNO'), async (req, res) => {
   const respostas = req.body.respostas;
   if (!Array.isArray(respostas)) return res.status(400).json({ error: 'respostas deve ser uma lista.' });
@@ -70,10 +121,29 @@ router.post('/:atividadeId/responder', authenticate, authorize('ALUNO'), async (
      WHERE q.atividade_id = $1`,
     [req.params.atividadeId]
   );
+  const linhasPorQuestao = new Map();
+  for (const linha of questoes.rows) {
+    if (!linhasPorQuestao.has(linha.id)) linhasPorQuestao.set(linha.id, []);
+    linhasPorQuestao.get(linha.id).push(linha);
+  }
+  const idsQuestoes = [...linhasPorQuestao.keys()];
+  if (!idsQuestoes.length) return res.status(404).json({ error: 'Atividade sem questões cadastradas.' });
+
+  for (const questaoId of [...linhasPorQuestao.keys()]) {
+    const respostasDaQuestao = respostas.filter((resposta) => resposta.questao_id === questaoId);
+    if (respostasDaQuestao.length !== 1) {
+      return res.status(400).json({ error: 'Informe exatamente uma alternativa para cada questão.' });
+    }
+    const alternativaExiste = linhasPorQuestao.get(questaoId).some(
+      (linha) => linha.alternativa_id === respostasDaQuestao[0].alternativa_id
+    );
+    if (!alternativaExiste) {
+      return res.status(400).json({ error: 'Uma alternativa informada não pertence à questão.' });
+    }
+  }
+
   const corretas = new Set(questoes.rows.filter((linha) => linha.correta).map((linha) => linha.alternativa_id));
-  const respondidas = new Set(respostas.map((resposta) => resposta.alternativa_id));
   let acertos = 0;
-  const idsQuestoes = [...new Set(questoes.rows.map((linha) => linha.id))];
   for (const questaoId of idsQuestoes) {
     const alternativa = respostas.find((resposta) => {
       const linha = questoes.rows.find((item) => item.id === questaoId && item.alternativa_id === resposta.alternativa_id);

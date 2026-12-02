@@ -2,22 +2,47 @@
 
 ## Arquitetura planejada
 
-A proposta original previa microsserviços, API Gateway, PostgreSQL, MongoDB, Redis, RabbitMQ e MinIO.
+O projeto iniciou com uma proposta de microsserviços, API Gateway, PostgreSQL, MongoDB, Redis, RabbitMQ e MinIO.
 
-## Arquitetura final
+Esses componentes pertenciam ao planejamento e não foram mantidos como dependências da execução acadêmica final.
 
-A implementação final usa uma aplicação Node.js/Express única com módulos separados por responsabilidade:
+## Arquitetura implementada
 
-- autenticação e usuários;
-- cursos;
-- módulos e aulas;
-- matrículas;
-- atividades;
-- progresso;
-- certificações.
+A entrega atual utiliza uma aplicação Node.js/Express única executada sem Docker.
 
-## Persistência
+### Frontend
 
-PostgreSQL é o único banco necessário na execução local e concentra todas as entidades do domínio.
+- HTML em `public/index.html`
+- CSS em `public/css`
+- JavaScript em `public/js/app.js`
+- Comunicação com a API por `fetch`
 
-MongoDB, Redis, RabbitMQ e MinIO não são dependências da versão final simplificada.
+### Backend
+
+- `src/server.js`: inicialização da aplicação
+- `src/config/db.js`: pool de conexões PostgreSQL
+- `src/middlewares/auth.js`: autenticação JWT e autorização por papel
+- `src/routes/auth.js`: cadastro, login, logout e usuário atual
+- `src/routes/users.js`: administração de usuários
+- `src/routes/courses.js`: cursos, módulos e aulas
+- `src/routes/enrollments.js`: matrículas
+- `src/routes/activities.js`: atividades, questões, alternativas e respostas
+- `src/routes/progress.js`: progresso e certificados
+
+### Banco de dados
+
+PostgreSQL é o único banco utilizado pela aplicação.
+
+As entidades principais são conectadas por chaves estrangeiras e restrições de integridade. Matrículas são únicas por aluno e curso. Conclusões de aula são únicas por usuário e aula. Certificados são únicos por matrícula.
+
+## Comunicação
+
+Frontend e backend se comunicam por HTTP/JSON na mesma aplicação Express. Operações protegidas usam JWT no cabeçalho `Authorization`.
+
+## Diferenças em relação ao planejamento
+
+- O Gateway Nginx foi removido.
+- Docker Compose foi removido.
+- Microsserviços externos foram substituídos por módulos Express.
+- MongoDB, Redis, RabbitMQ e MinIO não são exigidos.
+- Streaming, pagamentos e mensageria permanecem fora da implementação básica.

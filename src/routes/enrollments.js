@@ -35,4 +35,24 @@ router.get('/me', authenticate, authorize('ALUNO'), async (req, res) => {
   res.json({ matriculas: resultado.rows });
 });
 
+router.patch('/:id/status', authenticate, authorize('ALUNO', 'ADMIN'), async (req, res) => {
+  const statusPermitidos = ['PENDENTE', 'ATIVA', 'CONCLUIDA', 'CANCELADA'];
+  if (!statusPermitidos.includes(req.body.status)) {
+    return res.status(400).json({ error: 'Status de matrícula inválido.' });
+  }
+  const atual = await pool.query(
+    'SELECT * FROM matriculas WHERE id = $1',
+    [req.params.id]
+  );
+  if (!atual.rows.length) return res.status(404).json({ error: 'Matrícula não encontrada.' });
+  if (req.user.papel !== 'ADMIN' && atual.rows[0].usuario_id !== req.user.id) {
+    return res.status(403).json({ error: 'Permissão insuficiente.' });
+  }
+  const resultado = await pool.query(
+    'UPDATE matriculas SET status = $1 WHERE id = $2 RETURNING *',
+    [req.body.status, req.params.id]
+  );
+  res.json({ matricula: resultado.rows[0] });
+});
+
 module.exports = router;

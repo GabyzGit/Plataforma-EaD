@@ -4,27 +4,33 @@
 
 Nome: Plataforma EaD
 
-Autora: Gabrielly Carvalho Tozetto Santos
+## 2. Autora
+
+Gabrielly Carvalho Tozetto Santos
+
+## 3. Curso e turma
 
 Curso: Análise e Desenvolvimento de Sistemas
 
-Repositório: https://github.com/GabyzGit/Plataforma-EaD
+Instituição: FATEC Taubaté
 
-## 2. Objetivo do sistema
+Turma: 1º AMS-ADS
 
-Disponibilizar uma plataforma acadêmica simples para organizar cursos EaD, usuários, matrículas, aulas, atividades, progresso e certificados.
+## 4. Objetivo
 
-## 3. Descrição geral
+Disponibilizar uma plataforma acadêmica local para organizar cursos, usuários, módulos, aulas, matrículas, atividades, progresso e certificados.
 
-O sistema oferece uma API REST em Express e uma interface web responsiva em HTML, CSS e JavaScript.
+## 5. Descrição do sistema
 
-## 4. Arquitetura
+O sistema contém uma aplicação Express com API REST e frontend em HTML, CSS e JavaScript. O PostgreSQL armazena os dados da plataforma.
 
-A versão final utiliza uma aplicação Express única, executada na porta 3000 por padrão. Os módulos ficam separados em arquivos de rotas e middleware. PostgreSQL é o banco principal.
+## 6. Arquitetura
 
-A estrutura anterior de microsserviços e Docker foi mantida no repositório como legado da proposta, mas não integra a execução acadêmica simplificada.
+A aplicação final usa uma única aplicação Node.js/Express dividida em módulos de autenticação, usuários, cursos, módulos, aulas, matrículas, atividades, progresso e certificados.
 
-## 5. Tecnologias utilizadas
+A arquitetura original com Docker, API Gateway, microsserviços, MongoDB, Redis, RabbitMQ e MinIO foi simplificada. Esses componentes não são necessários para executar a versão acadêmica atual.
+
+## 7. Tecnologias utilizadas
 
 - Node.js
 - Express
@@ -35,64 +41,81 @@ A estrutura anterior de microsserviços e Docker foi mantida no repositório com
 - CSS
 - JavaScript
 
-## 6. Modelo de dados
+## 8. Banco de dados
 
-O script `database/init.sql` define usuários, cursos, módulos, aulas, matrículas, pagamentos, atividades, questões, alternativas, progresso de aulas, progresso de atividades e certificações. Progresso de aula é único por usuário e aula. Progresso de atividade permite várias tentativas por usuário e atividade. Uma matrícula possui apenas um certificado.
+O script `database/init.sql` cria as tabelas de usuários, cursos, módulos, aulas, matrículas, pagamentos, atividades, questões, alternativas, progresso de aulas, progresso de atividades e certificações.
 
-## 7. Funcionalidades implementadas
+Progresso de aula relaciona usuário e aula. Progresso de atividade registra usuário, atividade, tentativa, nota e resultado. Certificações possuem relação única com matrículas.
 
-- Cadastro e login com senha protegida por hash
-- Perfis aluno, professor e administrador
-- Consulta e manutenção de cursos
-- Módulos e aulas
-- Matrículas sem duplicidade
-- Questões e alternativas
-- Resposta de atividades e registro de tentativas
-- Conclusão de aulas e percentual de progresso
-- Emissão controlada de certificados
+## 9. Funcionalidades implementadas
 
-## 8. Requisitos para execução
+- Cadastro público como ALUNO e login por e-mail e senha.
+- Senhas armazenadas com hash bcrypt.
+- JWT e middleware de controle por perfil.
+- Consulta do usuário autenticado e logout no cliente.
+- Administração de usuários por ADMIN.
+- CRUD de cursos, módulos e aulas.
+- Matrículas sem duplicidade.
+- Atividades com questões e alternativas.
+- Resposta de atividades sem expor alternativas corretas antes da avaliação.
+- Registro de tentativas e notas.
+- Conclusão de aulas e cálculo de percentual.
+- Emissão única de certificado após concluir todas as aulas e atividades exigidas.
+- Consulta pública de validade pelo código do certificado.
+- Interface web responsiva conectada às APIs.
 
+## 10. Requisitos de instalação
+
+- Windows
 - Node.js 18 ou superior
 - PostgreSQL 14 ou superior
 - npm
 - Visual Studio Code
 
-## 9. Procedimentos de instalação
+## 11. Procedimento de execução
 
-1. Clonar o repositório.
-2. Executar `npm install`.
-3. Copiar `.env.example` para `.env`.
-4. Criar o banco PostgreSQL `plataforma_ead`.
-5. Executar `database/init.sql`.
-6. Ajustar `DATABASE_URL` e `JWT_SECRET` no `.env`.
+1. Executar `npm install`.
+2. Criar o banco `plataforma_ead`.
+3. Executar `database/init.sql`.
+4. Copiar `.env.example` para `.env`.
+5. Configurar `DATABASE_URL` e `JWT_SECRET`.
+6. Executar `npm start`.
+7. Acessar `http://localhost:3000`.
 
-## 10. Procedimentos de execução
+## 12. Testes realizados
 
-Executar `npm start` e acessar `http://localhost:3000`. Para reinicialização automática, executar `npm run dev`.
+Os testes existentes usam o módulo `node:test` do Node.js.
 
-## 11. Testes realizados
+No ambiente atual foram executados:
 
-Um teste automatizado verificará a entrega da página inicial pelo servidor Express.
+- Sintaxe JavaScript dos arquivos em `src` e `test`.
+- Teste de entrega da página inicial.
+- Teste de validação de cadastro incompleto.
+- Inicialização do servidor HTTP.
 
-Ainda não foi possível validar uma conexão real com PostgreSQL nesta etapa porque o executável `psql` não está disponível no `PATH` do ambiente.
+## 13. Resultados dos testes
 
-## 12. Limitações conhecidas
+O teste de página inicial passou. A sintaxe dos arquivos JavaScript foi validada. O servidor foi iniciado localmente.
 
-- A interface não cobre todos os formulários administrativos da API.
+Uma conexão PostgreSQL real não pôde ser concluída nesta etapa porque não foi confirmado um banco ativo com credenciais válidas no ambiente. Portanto, cadastro, login, matrícula e certificado dependem da instalação e configuração manual descritas no README.
+
+## 14. Limitações
+
+- Não há upload real de arquivos ou vídeos.
 - Não há integração real de pagamento.
-- Não há upload real de vídeos.
-- Certificados são gerados por código interno, sem PDF.
-- Todas as aulas cadastradas são consideradas requisito para conclusão.
+- Certificados são identificadores registrados no banco, sem geração de arquivo PDF.
+- A área administrativa da interface cobre parcialmente as operações disponíveis na API.
+- Os testes atuais não substituem testes de integração com PostgreSQL.
 
-## 13. Melhorias futuras
+## 15. Melhorias futuras
 
-- Testes de integração com PostgreSQL
-- Área administrativa completa
-- Emissão de certificado em PDF
-- Upload e reprodução de materiais
-- Recuperação de senha
+- Testes automatizados de integração com PostgreSQL.
+- Interface administrativa e de professor completa.
+- Geração de certificados em PDF.
+- Upload controlado de aulas e materiais.
+- Recuperação de senha.
+- Integração opcional de pagamentos.
 
-## 14. Link do repositório
+## 16. Link do GitHub
 
 https://github.com/GabyzGit/Plataforma-EaD

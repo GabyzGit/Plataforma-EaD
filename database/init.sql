@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS aulas (
     UNIQUE (modulo_id, ordem)
 );
 
+ALTER TABLE aulas ADD COLUMN IF NOT EXISTS video_url VARCHAR(500);
+ALTER TABLE aulas ADD COLUMN IF NOT EXISTS material_url VARCHAR(500);
+
 CREATE TABLE IF NOT EXISTS matriculas (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -62,14 +65,18 @@ CREATE TABLE IF NOT EXISTS atividades (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     aula_id UUID NOT NULL REFERENCES aulas(id) ON DELETE CASCADE,
     titulo VARCHAR(200) NOT NULL,
+    descricao TEXT,
     nota_minima DECIMAL(5, 2) DEFAULT 7.00
 );
+
+ALTER TABLE atividades ADD COLUMN IF NOT EXISTS descricao TEXT;
 
 CREATE TABLE IF NOT EXISTS questoes (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     atividade_id UUID NOT NULL REFERENCES atividades(id) ON DELETE CASCADE,
     enunciado TEXT NOT NULL,
-    ordem INT NOT NULL
+    ordem INT NOT NULL,
+    UNIQUE (atividade_id, ordem)
 );
 
 CREATE TABLE IF NOT EXISTS alternativas (
@@ -84,8 +91,13 @@ CREATE TABLE IF NOT EXISTS progresso_aula (
     usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     aula_id UUID NOT NULL REFERENCES aulas(id) ON DELETE CASCADE,
     concluido_em TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    tempo_estudo_segundos INT NOT NULL DEFAULT 0 CHECK (tempo_estudo_segundos >= 0),
     UNIQUE (usuario_id, aula_id)
 );
+
+ALTER TABLE progresso_aula ADD COLUMN IF NOT EXISTS tempo_estudo_segundos INT NOT NULL DEFAULT 0;
+ALTER TABLE progresso_aula DROP CONSTRAINT IF EXISTS progresso_aula_tempo_estudo_segundos_check;
+ALTER TABLE progresso_aula ADD CONSTRAINT progresso_aula_tempo_estudo_segundos_check CHECK (tempo_estudo_segundos >= 0);
 
 CREATE TABLE IF NOT EXISTS progresso_atividade (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

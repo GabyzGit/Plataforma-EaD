@@ -30,4 +30,9 @@ dialog::backdrop { background: rgba(10, 30, 60, .55); }
 dialog form { display: grid; gap: 14px; }
 dialog label { display: grid; gap: 6px; }
 dialog input { padding: 10px; border: 1px solid var(--borda); border-radius: 6px; }
+.panel { max-width: 620px; display: grid; gap: 12px; padding: 20px; background: white; border: 1px solid var(--borda); border-radius: 10px; }
+.panel label { display: grid; gap: 6px; }
+.panel input, .panel textarea { padding: 10px; border: 1px solid var(--borda); border-radius: 6px; }
+.panel textarea { min-height: 100px; resize: vertical; }
+.button { display: inline-block; margin-top: 12px; padding: 8px 10px; border-radius: 6px; background: var(--azul); color: white; text-decoration: none; }
 @media (max-width: 600px) { .topbar { align-items: flex-start; } .topbar nav { gap: 8px; } }

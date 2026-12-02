@@ -8,6 +8,7 @@ const courseRoutes = require('./routes/courses');
 const enrollmentRoutes = require('./routes/enrollments');
 const activityRoutes = require('./routes/activities');
 const progressRoutes = require('./routes/progress');
+const userRoutes = require('./routes/users');
 
 const app = express();
 app.use(express.json());
@@ -27,6 +28,7 @@ app.use('/api/courses', courseRoutes);
 app.use('/api/enrollments', enrollmentRoutes);
 app.use('/api/activities', activityRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/users', userRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);

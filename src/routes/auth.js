@@ -10,16 +10,13 @@ router.post('/register', async (req, res) => {
   const nome = req.body.nome?.trim();
   const email = req.body.email?.trim().toLowerCase();
   const senha = req.body.senha;
-  const papel = (req.body.papel || 'ALUNO').toUpperCase();
+  const papel = 'ALUNO';
 
   if (!nome || !email || !senha) {
     return res.status(400).json({ error: 'Nome, email e senha são obrigatórios.' });
   }
   if (senha.length < 6) {
     return res.status(400).json({ error: 'A senha deve ter pelo menos 6 caracteres.' });
-  }
-  if (!['ALUNO', 'PROFESSOR'].includes(papel)) {
-    return res.status(400).json({ error: 'Papel inválido.' });
   }
 
   try {

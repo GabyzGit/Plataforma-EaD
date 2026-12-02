@@ -5,6 +5,7 @@ const { authenticate, authorize } = require('../middlewares/auth');
 const router = express.Router();
 
 router.post('/aulas/:aulaId/concluir', authenticate, authorize('ALUNO'), async (req, res) => {
+  const tempoEstudo = Math.max(0, Number(req.body.tempo_estudo_segundos || 0));
   const matricula = await pool.query(
     `SELECT m.id FROM matriculas m
      JOIN modulos mo ON mo.curso_id = m.curso_id
@@ -15,11 +16,12 @@ router.post('/aulas/:aulaId/concluir', authenticate, authorize('ALUNO'), async (
   if (!matricula.rows.length) return res.status(403).json({ error: 'Aluno não matriculado neste curso.' });
 
   const resultado = await pool.query(
-    `INSERT INTO progresso_aula (usuario_id, aula_id)
-     VALUES ($1, $2)
-     ON CONFLICT (usuario_id, aula_id) DO UPDATE SET concluido_em = progresso_aula.concluido_em
+    `INSERT INTO progresso_aula (usuario_id, aula_id, tempo_estudo_segundos)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (usuario_id, aula_id) DO UPDATE SET
+       tempo_estudo_segundos = progresso_aula.tempo_estudo_segundos + EXCLUDED.tempo_estudo_segundos
      RETURNING *`,
-    [req.user.id, req.params.aulaId]
+    [req.user.id, req.params.aulaId, tempoEstudo]
   );
   res.status(201).json({ progresso: resultado.rows[0] });
 });
@@ -79,6 +81,30 @@ router.post('/certificados/:matriculaId', authenticate, async (req, res) => {
     return res.status(409).json({ error: 'O curso ainda não foi concluído.' });
   }
 
+  const atividadesPendentes = await pool.query(
+    `SELECT atv.id
+     FROM atividades atv
+     JOIN aulas a ON a.id = atv.aula_id
+     JOIN modulos m ON m.id = a.modulo_id
+     WHERE m.curso_id = $1
+       AND NOT EXISTS (
+         SELECT 1 FROM progresso_atividade pa
+         WHERE pa.usuario_id = $2
+           AND pa.atividade_id = atv.id
+           AND pa.nota >= atv.nota_minima
+       )
+     LIMIT 1`,
+    [matricula.rows[0].curso_id, matricula.rows[0].usuario_id]
+  );
+  if (atividadesPendentes.rows.length) {
+    return res.status(409).json({ error: 'Existem atividades ainda não aprovadas.' });
+  }
+
+  await pool.query(
+    "UPDATE matriculas SET status = 'CONCLUIDA' WHERE id = $1",
+    [req.params.matriculaId]
+  );
+
   const codigo = `EAD-${Date.now().toString(36).toUpperCase()}-${req.params.matriculaId.slice(0, 8).toUpperCase()}`;
   try {
     const resultado = await pool.query(
@@ -97,6 +123,24 @@ router.post('/certificados/:matriculaId', authenticate, async (req, res) => {
     }
     res.status(500).json({ error: 'Erro ao emitir certificado.' });
   }
+});
+
+router.get('/certificados/validar/:codigo', async (req, res) => {
+  const resultado = await pool.query(
+    `SELECT ce.id, ce.codigo_validacao, ce.emitido_em,
+            m.status AS status_matricula, c.titulo AS curso,
+            u.nome AS aluno
+     FROM certificacoes ce
+     JOIN matriculas m ON m.id = ce.matricula_id
+     JOIN cursos c ON c.id = m.curso_id
+     JOIN usuarios u ON u.id = m.usuario_id
+     WHERE ce.codigo_validacao = $1`,
+    [req.params.codigo]
+  );
+  if (!resultado.rows.length) {
+    return res.status(404).json({ valido: false, error: 'Certificado não encontrado.' });
+  }
+  res.json({ valido: resultado.rows[0].status_matricula === 'CONCLUIDA', certificado: resultado.rows[0] });
 });
 
 module.exports = router;
