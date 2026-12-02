@@ -1,13 +1,23 @@
 # Arquitetura da Plataforma EaD
 
+## Arquitetura planejada
+
+A proposta original previa microsserviços, API Gateway, PostgreSQL, MongoDB, Redis, RabbitMQ e MinIO.
+
+## Arquitetura final
+
+A implementação final usa uma aplicação Node.js/Express única com módulos separados por responsabilidade:
+
+- autenticação e usuários;
+- cursos;
+- módulos e aulas;
+- matrículas;
+- atividades;
+- progresso;
+- certificações.
+
 ## Persistência
-- PostgreSQL: usuários, cursos, módulos, aulas, matrículas, pagamentos e certificados.
-- MongoDB: registros de progresso.
-- Redis: cache e sessões.
-- MinIO (S3): armazenamento de arquivos e vídeos.
 
-## Mensageria
-RabbitMQ com o exchange `ead_events` para comunicação assíncrona entre serviços.
+PostgreSQL é o único banco necessário na execução local e concentra todas as entidades do domínio.
 
-## Gateway
-Nginx expõe a API pela porta 8080 e encaminha as rotas para os microsserviços.
+MongoDB, Redis, RabbitMQ e MinIO não são dependências da versão final simplificada.

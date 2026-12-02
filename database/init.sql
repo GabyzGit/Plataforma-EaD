@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS matriculas (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     curso_id UUID NOT NULL REFERENCES cursos(id) ON DELETE CASCADE,
-    status VARCHAR(30) NOT NULL CHECK (status IN ('PENDENTE', 'ATIVA', 'CONCLUIDA', 'CANCELADA')),
+    status VARCHAR(30) NOT NULL DEFAULT 'ATIVA' CHECK (status IN ('PENDENTE', 'ATIVA', 'CONCLUIDA', 'CANCELADA')),
     data_matricula TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (usuario_id, curso_id)
 );
@@ -77,6 +77,26 @@ CREATE TABLE IF NOT EXISTS alternativas (
     questao_id UUID NOT NULL REFERENCES questoes(id) ON DELETE CASCADE,
     texto TEXT NOT NULL,
     correta BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS progresso_aula (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    aula_id UUID NOT NULL REFERENCES aulas(id) ON DELETE CASCADE,
+    concluido_em TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (usuario_id, aula_id)
+);
+
+CREATE TABLE IF NOT EXISTS progresso_atividade (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    atividade_id UUID NOT NULL REFERENCES atividades(id) ON DELETE CASCADE,
+    tentativa INT NOT NULL CHECK (tentativa > 0),
+    nota DECIMAL(5, 2) NOT NULL CHECK (nota >= 0 AND nota <= 10),
+    resultado VARCHAR(30) NOT NULL,
+    respostas JSONB NOT NULL DEFAULT '[]'::jsonb,
+    respondido_em TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (usuario_id, atividade_id, tentativa)
 );
 
 CREATE TABLE IF NOT EXISTS certificacoes (
